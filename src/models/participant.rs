@@ -98,16 +98,23 @@ impl Participant {
     ///
     /// A database error.
     pub async fn trash(&mut self) -> Result<()> {
-        update!(self {
-            deleted_at: Some(whole_second(laravel::now().timestamp()))
+        // In a transaction, so a listener failing after the commit is reported, not returned.
+        let trashed = crate::support::lock::transaction(&[], async || {
+            let mut row = self.clone();
+            update!(row {
+                deleted_at: Some(whole_second(laravel::now().timestamp()))
+            })
+            .quietly()
+            .await?;
+            ParticipantDeleted {
+                participant: row.clone(),
+            }
+            .dispatch()
+            .await?;
+            Ok(row)
         })
-        .quietly()
         .await?;
-        ParticipantDeleted {
-            participant: self.clone(),
-        }
-        .dispatch()
-        .await?;
+        *self = trashed;
         Ok(())
     }
 }

@@ -9,6 +9,7 @@
 //! serializes writers instead.
 
 use std::collections::BTreeMap;
+use std::sync::{Arc, Mutex, PoisonError};
 
 use laravel::db::{self, AnyConnection};
 use laravel::model::Model;
@@ -54,14 +55,42 @@ pub(crate) async fn transaction<T>(participants: &[ModelRef], work: impl AsyncFn
 
 async fn nest<T>(others: &[AnyConnection], main: &AnyConnection, work: impl AsyncFnOnce() -> Result<T>) -> Result<T> {
     match others.split_last() {
-        None => main
-            .transaction(async move |_tx| work().await.map_err(framework))
-            .await
-            .map_err(AppointmentsError::lift),
+        None => committed(main, work).await,
         Some((outer, rest)) => outer
             .transaction(async move |_tx| Box::pin(nest(rest, main, work)).await.map_err(framework))
             .await
             .map_err(AppointmentsError::lift),
+    }
+}
+
+/// Runs `work` in a transaction on `main` and returns its value. Work held until the commit (the
+/// package's events, a host listener) that fails after it doesn't undo the write: its error is
+/// reported and the committed value returned, so a caller never retries a booking that is
+/// stored (a second appointment, or a confusing `SchedulingConflict`). The PHP twin runs that
+/// work inside the transaction, so it never fails a stored write either.
+async fn committed<T>(main: &AnyConnection, work: impl AsyncFnOnce() -> Result<T>) -> Result<T> {
+    let slot: Arc<Mutex<Option<T>>> = Arc::new(Mutex::new(None));
+    let kept = Arc::clone(&slot);
+    let result = main
+        .transaction(async move |_tx| {
+            let value = work().await.map_err(framework)?;
+            *kept.lock().unwrap_or_else(PoisonError::into_inner) = Some(value);
+            Ok(())
+        })
+        .await;
+    let take = || slot.lock().unwrap_or_else(PoisonError::into_inner).take();
+    match result {
+        Ok(()) => {
+            take().ok_or_else(|| AppointmentsError::Framework(laravel::Error::msg("the transaction kept no value")))
+        }
+        Err(error) if error.is::<db::AfterCommitError>() => match take() {
+            Some(value) => {
+                laravel::report(error);
+                Ok(value)
+            }
+            None => Err(AppointmentsError::lift(error)),
+        },
+        Err(error) => Err(AppointmentsError::lift(error)),
     }
 }
 
