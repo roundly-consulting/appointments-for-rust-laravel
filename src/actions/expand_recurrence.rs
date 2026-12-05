@@ -1,5 +1,5 @@
 use laravel::time::civil::DateTime;
-use laravel::time::{ToSpan, ZonedDateTime};
+use laravel::time::{Span, ZonedDateTime};
 
 use crate::config::AppointmentsConfig;
 use crate::data::RecurrenceRule;
@@ -60,7 +60,7 @@ impl ExpandRecurrence {
 
 /// The wall clock `days` days after `start`'s, resolved with `start`'s daylight flag.
 fn plus_days(start: &ZonedDateTime, days: i64) -> Option<ZonedDateTime> {
-    let local: DateTime = start.datetime().checked_add(days.days()).ok()?;
+    let local: DateTime = start.datetime().checked_add(Span::new().try_days(days).ok()?).ok()?;
     Some(zoned(local, start.time_zone(), Some(is_dst(start))))
 }
 
@@ -72,10 +72,11 @@ fn by_interval(start: &ZonedDateTime, rule: &RecurrenceRule, cap: usize) -> Vec<
         let cursor = match rule.frequency {
             Frequency::Daily => plus_days(start, offset),
             Frequency::Weekly => plus_days(start, offset.saturating_mul(7)),
-            Frequency::Monthly => start
-                .date()
-                .checked_add(offset.months())
+            // `try_*`: a huge interval is past every calendar, which ends the series, not a panic.
+            Frequency::Monthly => Span::new()
+                .try_months(offset)
                 .ok()
+                .and_then(|span| start.date().checked_add(span).ok())
                 .map(|date| zoned(date.to_datetime(start.time()), start.time_zone(), Some(is_dst(start)))),
         };
         let Some(cursor) = cursor else {
