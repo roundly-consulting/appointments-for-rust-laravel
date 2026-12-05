@@ -95,11 +95,12 @@ pub(crate) fn minutes_between(start: Timestamp, end: Timestamp) -> i64 {
     i64::try_from(nanos / 60_000_000_000).unwrap_or(if nanos < 0 { i64::MIN } else { i64::MAX })
 }
 
-/// `start` plus `minutes`.
+/// `start` plus `minutes`; past the last (or first) instant a timestamp holds, that instant, so
+/// the end never collapses onto the start (a zero-length booking overlaps nothing).
 pub(crate) fn plus_minutes(start: Timestamp, minutes: i64) -> Timestamp {
     start
         .checked_add(SignedDuration::from_secs(minutes.saturating_mul(60)))
-        .unwrap_or(start)
+        .unwrap_or(if minutes < 0 { Timestamp::MIN } else { Timestamp::MAX })
 }
 
 /// `moment` as ISO 8601 with its offset (Carbon's `toIso8601String()`).
@@ -228,6 +229,10 @@ mod tests {
     fn the_helpers_hold_at_the_edges() {
         let start = Timestamp::from_second(0).expect("epoch");
         assert_eq!(minutes_between(start, plus_minutes(start, -3)), -3);
+        // Past the last instant: that instant, never the start.
+        let late = Timestamp::MAX.checked_sub(SignedDuration::from_secs(60)).expect("late");
+        assert_eq!(plus_minutes(late, 525_600), Timestamp::MAX);
+        assert_eq!(plus_minutes(start, i64::MAX), Timestamp::MAX);
         assert!(zone("Mars/Base").is_none());
     }
 }

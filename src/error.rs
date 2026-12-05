@@ -35,6 +35,16 @@ pub enum AppointmentsError {
         minutes: i64,
     },
 
+    /// `InvalidScheduleException::durationTooLong()`: a duration over a year (525600 minutes), the
+    /// longest the default duration may be. An end past every calendar would otherwise collapse
+    /// onto the start and block nothing.
+    #[error("An appointment may last at most 525600 minutes; {minutes} given.")]
+    #[status(422)]
+    DurationTooLong {
+        /// The minutes given.
+        minutes: i64,
+    },
+
     /// `InvalidScheduleException::endsBeforeStart()`: the end does not come after the start.
     #[error(
         "An appointment must end after it starts; it starts at {} and ends at {}.",

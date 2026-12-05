@@ -324,6 +324,7 @@ async fn scheduling_follows_the_php_twin(app: Application) -> laravel::Result<()
     required.reviews_require_verified_attendance = true;
     let errors = json!({
         "non_positive_duration": message(api.schedule("X").lasting(0).into_data()),
+        "duration_too_long": message(api.schedule("X").lasting(525_601).into_data()),
         "ends_before_start": message(api.schedule("X").starting_at_in("2026-07-01 10:00", "Europe/Bratislava").until("2026-07-01 09:59").create().await),
         "ends_at_start": message(api.schedule("X").starting_at("2026-07-01T10:00:00Z").until("2026-07-01T10:00:00Z").create().await),
         "reschedule_duration": message(handle.reschedule_with(Reschedule::to(utc("2026-08-02 10:00")).lasting(-5)).await),

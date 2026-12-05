@@ -27,11 +27,16 @@ impl RescheduleAppointment {
     ///
     /// # Errors
     ///
-    /// `NonPositiveDuration`, `SchedulingConflict`, `UnregisteredParticipant`, or a database
+    /// `NonPositiveDuration`, `DurationTooLong` (a new duration over 525600 minutes), `SchedulingConflict`, `UnregisteredParticipant`, or a database
     /// error.
     pub async fn execute(&self, appointment: Appointment, input: Reschedule) -> Result<Appointment> {
         let previous = appointment.starts_at;
         let starts_at = time::whole_second(input.starts_at);
+        if let Some(minutes) = input.duration_minutes
+            && minutes > crate::config::MAX_DURATION_MINUTES
+        {
+            return Err(AppointmentsError::DurationTooLong { minutes });
+        }
         let minutes = input
             .duration_minutes
             .unwrap_or_else(|| appointment.duration_in_minutes());

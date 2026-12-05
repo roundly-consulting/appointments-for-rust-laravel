@@ -103,6 +103,9 @@ impl AppointmentBuilder {
         if minutes < 1 {
             return self.fail(AppointmentsError::NonPositiveDuration { minutes });
         }
+        if minutes > crate::config::MAX_DURATION_MINUTES {
+            return self.fail(AppointmentsError::DurationTooLong { minutes });
+        }
         self.duration_minutes = Some(minutes);
         self.ends_at = None;
         self

@@ -371,10 +371,13 @@ impl AppointmentData {
     ///
     /// # Errors
     ///
-    /// [`AppointmentsError::NonPositiveDuration`].
+    /// [`AppointmentsError::NonPositiveDuration`], [`AppointmentsError::DurationTooLong`].
     pub fn validate(&self) -> Result<()> {
         match self.duration_minutes {
             Some(minutes) if minutes < 1 => Err(AppointmentsError::NonPositiveDuration { minutes }),
+            Some(minutes) if minutes > crate::config::MAX_DURATION_MINUTES => {
+                Err(AppointmentsError::DurationTooLong { minutes })
+            }
             _ => Ok(()),
         }
     }

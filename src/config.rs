@@ -12,7 +12,7 @@ tokio::task_local! {
 }
 
 /// Minutes in a year: the longest default duration accepted.
-const MAX_DURATION_MINUTES: i64 = 525_600;
+pub(crate) const MAX_DURATION_MINUTES: i64 = 525_600;
 
 /// The ceiling on the recurrence cap.
 const MAX_OCCURRENCES: i64 = 100_000;
