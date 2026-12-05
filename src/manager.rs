@@ -1,16 +1,95 @@
+use laravel::time::{Timestamp, ZonedDateTime};
 use package_toolkit_for_rust_laravel::async_trait;
+use package_toolkit_for_rust_laravel::reference::ModelRef;
+use reviews_for_rust_laravel::PendingReview;
 
-use crate::actions::Greet;
-use crate::{PackageTemplateApi, PackageTemplateConfig};
+use crate::actions::{
+    AttachParticipant, CreateAppointment, DetachParticipant, ExpandRecurrence, ExpireAppointmentApprovals,
+    FindConflicts, RenderIcs, RescheduleAppointment, ReviewAppointment, ScheduleRecurringAppointment,
+    TransitionAppointment,
+};
+use crate::contract::AppointmentsApi;
+use crate::data::{AppointmentData, ParticipantData, ParticipantTarget, RecurrenceRule, Reschedule};
+use crate::enums::Status;
+use crate::error::Result;
+use crate::models::{Appointment, Participant};
 
-/// The package's API: thin methods that run an action each.
+/// The package's API: thin methods that run an action each (the PHP `AppointmentManager`).
 #[derive(Debug, Clone, Copy, Default)]
-pub struct PackageTemplateManager;
+pub struct AppointmentsManager;
 
 #[async_trait]
-impl PackageTemplateApi for PackageTemplateManager {
-    async fn greet(&self, name: &str) -> laravel::Result<String> {
-        let config = laravel::config().section::<PackageTemplateConfig>().clone();
-        Ok(Greet::new(config).execute(name))
+impl AppointmentsApi for AppointmentsManager {
+    async fn create(&self, data: AppointmentData) -> Result<Appointment> {
+        CreateAppointment::new().execute(data).await
+    }
+
+    async fn create_recurring(&self, data: AppointmentData, rule: Option<RecurrenceRule>) -> Result<Vec<Appointment>> {
+        match rule.or_else(|| data.recurrence.clone()) {
+            Some(rule) => Box::pin(ScheduleRecurringAppointment::new().execute(data, &rule)).await,
+            None => Ok(vec![CreateAppointment::new().execute(data).await?]),
+        }
+    }
+
+    async fn conflicts(
+        &self,
+        participant: &ModelRef,
+        start: Timestamp,
+        end: Timestamp,
+        ignore: Option<&Appointment>,
+    ) -> Result<Vec<Appointment>> {
+        FindConflicts::new().execute(participant, start, end, ignore).await
+    }
+
+    async fn is_available(
+        &self,
+        participant: &ModelRef,
+        start: Timestamp,
+        end: Timestamp,
+        ignore: Option<&Appointment>,
+    ) -> Result<bool> {
+        Ok(FindConflicts::new()
+            .execute(participant, start, end, ignore)
+            .await?
+            .is_empty())
+    }
+
+    async fn ics(&self, appointments: &[Appointment]) -> Result<String> {
+        RenderIcs::new().execute(appointments).await
+    }
+
+    fn occurrences(&self, start: &ZonedDateTime, rule: &RecurrenceRule) -> Result<Vec<ZonedDateTime>> {
+        ExpandRecurrence::new().execute(start, rule)
+    }
+
+    async fn reschedule(&self, appointment: Appointment, input: Reschedule) -> Result<Appointment> {
+        RescheduleAppointment::new().execute(appointment, input).await
+    }
+
+    async fn transition(&self, appointment: Appointment, to: Status) -> Result<Appointment> {
+        TransitionAppointment::new().execute(appointment, to).await
+    }
+
+    async fn add_participant(
+        &self,
+        appointment: &Appointment,
+        data: ParticipantData,
+        prevent_conflicts: bool,
+    ) -> Result<Participant> {
+        AttachParticipant::new()
+            .execute(appointment, data, prevent_conflicts)
+            .await
+    }
+
+    async fn remove_participant(&self, appointment: &Appointment, target: ParticipantTarget) -> Result<()> {
+        DetachParticipant::new().execute(appointment, target).await
+    }
+
+    async fn review(&self, appointment: &Appointment, author: ModelRef) -> Result<PendingReview> {
+        ReviewAppointment::new().execute(appointment, author).await
+    }
+
+    async fn expire_approvals(&self) -> Result<u64> {
+        ExpireAppointmentApprovals::new().execute().await
     }
 }

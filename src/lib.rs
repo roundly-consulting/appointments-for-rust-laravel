@@ -1,39 +1,60 @@
-//! Package Template for Laravel Rust.
+//! Appointments for Laravel Rust: a booking builder, per-appointment time zones (stored as UTC),
+//! recurrence that keeps the local wall clock across DST, conflict prevention under row locks,
+//! polymorphic participants, an RFC 5545 export, booking approvals and verified-attendance
+//! reviews. The twin of the PHP package `appointments-for-laravel`.
 //!
 //! The public API comes in three layers that run the same code:
 //!
-//! - [`package_template()`]: the facade stand-in, resolving the [`PackageTemplateApi`] contract
-//!   from the container (a test can swap in [`PackageTemplateFake`]);
-//! - [`PackageTemplateManager`]: the contract's implementation, for dependency injection;
+//! - [`appointments()`]: the facade stand-in, resolving the [`AppointmentsApi`] contract
+//!   from the container (a test can swap in [`AppointmentsFake`]);
+//! - [`AppointmentsManager`]: the contract's implementation, for dependency injection;
 //! - [`actions`]: the use cases themselves.
 //!
-//! Register [`PackageTemplateServiceProvider`] in your application:
+//! Register [`AppointmentsServiceProvider`] (with the participant models whose rows a booking
+//! locks) next to the providers of the packages it builds on:
 //!
 //! ```ignore
 //! Application::configure().with_providers(|providers| {
-//!     providers.add(package_template_for_rust_laravel::PackageTemplateServiceProvider);
+//!     providers.add(MediaLibraryServiceProvider::default().model::<Review>());
+//!     providers.add(ReviewsServiceProvider::new());
+//!     providers.add(ContactsServiceProvider);
+//!     providers.add(ApprovalsServiceProvider::new());
+//!     providers.add(AppointmentsServiceProvider::new().participant::<User>());
 //! });
 //! ```
 
-use laravel::container::Inject;
-
 pub mod actions;
+mod builder;
+mod commands;
 mod config;
 mod contract;
+pub mod data;
+mod enums;
+mod error;
+pub mod events;
 mod fake;
-mod manager;
+mod handle;
+mod helper;
+mod listeners;
+pub mod models;
 mod provider;
+mod resolvers;
+mod support;
+mod traits;
 
-pub use config::PackageTemplateConfig;
-pub use contract::PackageTemplateApi;
-pub use fake::PackageTemplateFake;
-pub use manager::PackageTemplateManager;
-pub use provider::PackageTemplateServiceProvider;
+pub use builder::AppointmentBuilder;
+pub use config::AppointmentsConfig;
+pub use contract::AppointmentsApi;
+pub use data::{AppointmentData, ApprovalPlan, ParticipantData, ParticipantTarget, RecurrenceRule, Reschedule, When};
+pub use enums::{Frequency, ParticipantRole, Status};
+pub use error::{AppointmentsError, Result};
+pub use fake::{AppointmentsFake, Recorded};
+pub use handle::{AppointmentHandle, AppointmentParticipants};
+pub use helper::appointments;
+pub use manager::AppointmentsManager;
+pub use models::{Appointment, AppointmentFactory, Participant, ParticipantFactory};
+pub use provider::AppointmentsServiceProvider;
+pub use resolvers::{DatabaseVerifiedAttendanceResolver, NullVerifiedAttendanceResolver, VerifiedAttendanceResolver};
+pub use traits::HasAppointments;
 
-/// The translation namespace: `package-template::messages.greeting`.
-pub const NAMESPACE: &str = "package-template";
-
-/// The package's API, as registered in the container: the manager, or a fake in tests.
-pub async fn package_template() -> laravel::Result<Inject<dyn PackageTemplateApi>> {
-    laravel::resolve::<dyn PackageTemplateApi>().await
-}
+mod manager;
