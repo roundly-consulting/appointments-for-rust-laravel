@@ -30,8 +30,19 @@ verified-attendance reviews.
 Requires Rust 1.99 and Laravel Rust 0.2.
 
 ```bash
-cargo add appointments-for-rust-laravel --features postgres   # or sqlite / mysql: your database driver
+cargo add appointments-for-rust-laravel
+cargo add approvals-for-rust-laravel
+cargo add contacts-for-rust-laravel
+cargo add reviews-for-rust-laravel
+cargo add media-library-for-rust-laravel
+cargo add package-toolkit-for-rust-laravel
 ```
+
+Your code registers the companion crates' providers and passes participants as the toolkit's
+`ModelRef`; the crate re-exports neither.
+The crate's `sqlite`, `postgres` and `mysql` features are for standalone builds, tests and docs.rs
+only: the host's own `laravel-rust` driver feature (`database-sqlite`, `database-postgres` or
+`database-mysql`) completes the build.
 
 ## Usage
 
