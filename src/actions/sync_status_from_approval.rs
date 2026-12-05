@@ -8,6 +8,7 @@ use crate::enums::Status;
 use crate::error::Result;
 use crate::events::AppointmentStatusChanged;
 use crate::models::Appointment;
+use crate::support::lock;
 
 /// Mirrors an appointment's approval-request resolution onto its status (the PHP
 /// `SyncAppointmentStatusFromApproval` listener): approved confirms, rejected declines, cancelled
@@ -26,36 +27,47 @@ impl SyncStatusFromApproval {
         if kind != morph {
             return Ok(());
         }
-        let Some(mut appointment) = Appointment::live().filter(Appointment::id.eq(id)).first().await? else {
-            return Ok(());
-        };
         let Some(target) = map(request.status) else {
             return Ok(());
         };
-        let from = appointment.status;
-        // A final status is never left, not even when not enforcing: a decision on a request
-        // still open must not bring a cancelled booking back to life.
-        if from == target || from.is_final() {
-            return Ok(());
-        }
-        if AppointmentsConfig::current().approvals_enforce_transitions && !from.can_transition_to(target) {
-            return Ok(());
-        }
-        let meta = stamped(appointment.meta.clone(), request).await?;
-        update!(appointment {
-            status: target,
-            meta: meta,
-        })
-        .await?;
-        AppointmentStatusChanged {
-            appointment,
-            from,
-            to: target,
-        }
-        .dispatch()
-        .await?;
-        Ok(())
+        lock::transaction(&[], async || apply(id, target, request).await).await
     }
+}
+
+/// Moves the appointment keyed `id` to `target`, decided on its row as stored and locked: a
+/// cancel committed meanwhile must not be overwritten by a later decision.
+async fn apply(id: i64, target: Status, request: &ApprovalRequest) -> Result<()> {
+    let Some(mut appointment) = Appointment::live()
+        .filter(Appointment::id.eq(id))
+        .lock_for_update()
+        .first()
+        .await?
+    else {
+        return Ok(());
+    };
+    let from = appointment.status;
+    // A final status is never left, not even when not enforcing: a decision on a request
+    // still open must not bring a cancelled booking back to life.
+    if from == target || from.is_final() {
+        return Ok(());
+    }
+    if AppointmentsConfig::current().approvals_enforce_transitions && !from.can_transition_to(target) {
+        return Ok(());
+    }
+    let meta = stamped(appointment.meta.clone(), request).await?;
+    update!(appointment {
+        status: target,
+        meta: meta,
+    })
+    .await?;
+    AppointmentStatusChanged {
+        appointment,
+        from,
+        to: target,
+    }
+    .dispatch()
+    .await?;
+    Ok(())
 }
 
 const fn map(status: ApprovalStatus) -> Option<Status> {
