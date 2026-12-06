@@ -52,7 +52,7 @@ impl VerifiedAttendanceResolver for NullVerifiedAttendanceResolver {
 
 /// The bound resolver, or the database one when none is bound.
 pub(crate) async fn resolver() -> Arc<dyn VerifiedAttendanceResolver> {
-    match laravel::resolve::<dyn VerifiedAttendanceResolver>().await {
+    match package_toolkit_for_rust_laravel::app::resolve::<dyn VerifiedAttendanceResolver>().await {
         Ok(resolver) => resolver.into(),
         Err(_) => Arc::new(DatabaseVerifiedAttendanceResolver),
     }

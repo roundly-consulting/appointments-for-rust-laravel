@@ -21,10 +21,12 @@ pub struct AppointmentsManager;
 #[async_trait]
 impl AppointmentsApi for AppointmentsManager {
     async fn create(&self, data: AppointmentData) -> Result<Appointment> {
+        running()?;
         CreateAppointment::new().execute(data).await
     }
 
     async fn create_recurring(&self, data: AppointmentData, rule: Option<RecurrenceRule>) -> Result<Vec<Appointment>> {
+        running()?;
         match rule.or_else(|| data.recurrence.clone()) {
             Some(rule) => Box::pin(ScheduleRecurringAppointment::new().execute(data, &rule)).await,
             None => Ok(vec![CreateAppointment::new().execute(data).await?]),
@@ -38,6 +40,7 @@ impl AppointmentsApi for AppointmentsManager {
         end: Timestamp,
         ignore: Option<&Appointment>,
     ) -> Result<Vec<Appointment>> {
+        running()?;
         FindConflicts::new().execute(participant, start, end, ignore).await
     }
 
@@ -48,6 +51,7 @@ impl AppointmentsApi for AppointmentsManager {
         end: Timestamp,
         ignore: Option<&Appointment>,
     ) -> Result<bool> {
+        running()?;
         Ok(FindConflicts::new()
             .execute(participant, start, end, ignore)
             .await?
@@ -55,6 +59,7 @@ impl AppointmentsApi for AppointmentsManager {
     }
 
     async fn ics(&self, appointments: &[Appointment]) -> Result<String> {
+        running()?;
         RenderIcs::new().execute(appointments).await
     }
 
@@ -63,10 +68,12 @@ impl AppointmentsApi for AppointmentsManager {
     }
 
     async fn reschedule(&self, appointment: Appointment, input: Reschedule) -> Result<Appointment> {
+        running()?;
         RescheduleAppointment::new().execute(appointment, input).await
     }
 
     async fn transition(&self, appointment: Appointment, to: Status) -> Result<Appointment> {
+        running()?;
         TransitionAppointment::new().execute(appointment, to).await
     }
 
@@ -76,20 +83,32 @@ impl AppointmentsApi for AppointmentsManager {
         data: ParticipantData,
         prevent_conflicts: bool,
     ) -> Result<Participant> {
+        running()?;
         AttachParticipant::new()
             .execute(appointment, data, prevent_conflicts)
             .await
     }
 
     async fn remove_participant(&self, appointment: &Appointment, target: ParticipantTarget) -> Result<()> {
+        running()?;
         DetachParticipant::new().execute(appointment, target).await
     }
 
     async fn review(&self, appointment: &Appointment, author: ModelRef) -> Result<PendingReview> {
+        running()?;
         ReviewAppointment::new().execute(appointment, author).await
     }
 
     async fn expire_approvals(&self) -> Result<u64> {
+        running()?;
         ExpireAppointmentApprovals::new().execute().await
     }
+}
+
+/// Every call but `occurrences` reads the database: an error, not a panic, outside a running
+/// application.
+fn running() -> Result<()> {
+    Ok(package_toolkit_for_rust_laravel::app::ensure_running(
+        "AppointmentsManager",
+    )?)
 }

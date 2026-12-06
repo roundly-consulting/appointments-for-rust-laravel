@@ -112,3 +112,23 @@ async fn a_listener_failing_after_the_commit_never_fails_a_stored_booking(_app: 
     assert_eq!(moved.starts_at, utc("2026-07-02 09:00"));
     Ok(())
 }
+
+#[tokio::test]
+async fn outside_an_application_the_api_is_an_error_not_a_panic() {
+    let error = appointments().await.err().unwrap_or_else(|| panic!("resolved"));
+    assert!(
+        error.to_string().contains("needs a running Laravel Rust application"),
+        "{error}"
+    );
+    let manager = appointments_for_rust_laravel::AppointmentsManager;
+    let created = appointments_for_rust_laravel::AppointmentsApi::create(
+        &manager,
+        AppointmentData::new("X", utc("2026-07-01 10:00")),
+    )
+    .await;
+    let error = created.err().unwrap_or_else(|| panic!("created"));
+    assert!(
+        error.to_string().contains("needs a running Laravel Rust application"),
+        "{error}"
+    );
+}
