@@ -5,10 +5,13 @@ use laravel::model::Model;
 use package_toolkit_for_rust_laravel::reference::ModelRef;
 
 use crate::models::{Appointment, Participant};
+use crate::support::keys::ParticipantKey;
 
 /// A host model that takes part in appointments (the PHP `HasAppointments` trait). Register it
 /// with [`AppointmentsServiceProvider::participant`](crate::AppointmentsServiceProvider::participant)
-/// so a booking that prevents conflicts can lock its row, and the ICS export can name it.
+/// so a booking that prevents conflicts can lock its row, and the ICS export can name it. Its key
+/// is the build's [`ParticipantKey`](crate::keys::ParticipantKey): `i64`, or a UUID / ULID with
+/// the `uuid-keys` / `ulid-keys` feature.
 ///
 /// ```ignore
 /// impl HasAppointments for User {
@@ -19,7 +22,7 @@ use crate::models::{Appointment, Participant};
 ///
 /// let upcoming = user.appointments().filter(Appointment::upcoming()).get().await?;
 /// ```
-pub trait HasAppointments: Model<Key = i64> + Send + Sync + 'static {
+pub trait HasAppointments: Model<Key = ParticipantKey> + Send + Sync + 'static {
     /// The `CN` its ICS `ATTENDEE` line carries (the PHP twin reads the model's `name`); `None`
     /// or empty leaves it out.
     fn appointment_display_name(&self) -> Option<String> {

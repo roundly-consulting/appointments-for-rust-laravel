@@ -171,7 +171,7 @@ pub enum AppointmentsError {
 
     /// A host model reference whose key isn't an integer: the participant columns hold integer
     /// keys (`APPOINTMENTS_KEY_TYPE=bigint`).
-    #[error("Only integer model keys are supported, [{}#{}] given.", .0.kind, .0.id)]
+    #[error("Only {} model keys are supported, [{}#{}] given.", crate::support::keys::KEY_NOUN, .0.kind, .0.id)]
     #[status(422)]
     UnsupportedKey(ModelRef),
 

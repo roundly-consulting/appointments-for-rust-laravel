@@ -3,6 +3,9 @@
 //! bookings of one person serialise and only one gets the slot. A row lock on PostgreSQL and
 //! MySQL; SQLite serialises writers (its busy refusals are retried here, as a host would).
 
+// Host models with integer keys: the `uuid-keys` / `ulid-keys` builds run tests/participant_keys.rs.
+#![cfg(not(any(feature = "uuid-keys", feature = "ulid-keys")))]
+
 mod common;
 
 use std::future::Future;

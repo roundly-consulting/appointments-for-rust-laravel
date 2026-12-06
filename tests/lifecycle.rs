@@ -1,5 +1,8 @@
 //! After booking: participants, status transitions, rescheduling, the events and the fake.
 
+// Host models with integer keys: the `uuid-keys` / `ulid-keys` builds run tests/participant_keys.rs.
+#![cfg(not(any(feature = "uuid-keys", feature = "ulid-keys")))]
+
 mod common;
 
 use std::sync::Arc;

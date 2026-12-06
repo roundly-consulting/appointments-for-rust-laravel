@@ -1,5 +1,6 @@
 //! Who takes part in an appointment (the PHP twin's `0002_create_appointment_participants_table`):
-//! any host model, by morph name and integer key (`APPOINTMENTS_KEY_TYPE=bigint`). The unique
+//! any host model, by morph name and key: an integer (`APPOINTMENTS_KEY_TYPE=bigint`), or a UUID
+//! / ULID with the `uuid-keys` / `ulid-keys` feature. The unique
 //! index keeps one row per model per appointment; a removed participant is restored, not
 //! inserted twice.
 
@@ -10,7 +11,12 @@ pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
         .create("appointment_participants", |table| {
             table.id();
             table.foreign_id("appointment_id");
+            #[cfg(not(any(feature = "ulid-keys", feature = "uuid-keys")))]
             table.morphs("participant");
+            #[cfg(feature = "uuid-keys")]
+            table.uuid_morphs("participant");
+            #[cfg(feature = "ulid-keys")]
+            table.ulid_morphs("participant");
             table.string("role").nullable();
             table.jsonb("meta").nullable();
             table.timestamps();

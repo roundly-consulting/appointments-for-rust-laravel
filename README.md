@@ -35,11 +35,11 @@ cargo add approvals-for-rust-laravel
 cargo add contacts-for-rust-laravel
 cargo add reviews-for-rust-laravel
 cargo add media-library-for-rust-laravel
-cargo add package-toolkit-for-rust-laravel
 ```
 
-Your code registers the companion crates' providers and passes participants as the toolkit's
-`ModelRef`; the crate re-exports neither.
+Your code registers the companion crates' providers; `ModelRef`, `async_trait` and the enums'
+`Helpers` are re-exported (`appointments_for_rust_laravel::ModelRef`). Participants with UUID or
+ULID keys: enable the crate's `uuid-keys` or `ulid-keys` feature in your `Cargo.toml`.
 The crate's `sqlite`, `postgres` and `mysql` features are for standalone builds, tests and docs.rs
 only: the host's own `laravel-rust` driver feature (`database-sqlite`, `database-postgres` or
 `database-mysql`) completes the build.
@@ -50,7 +50,7 @@ Mark the models that take part, register the providers, then book:
 
 ```rust
 use appointments_for_rust_laravel::{AppointmentsServiceProvider, HasAppointments, RecurrenceRule, appointments};
-use package_toolkit_for_rust_laravel::reference::ModelRef;
+use appointments_for_rust_laravel::ModelRef;
 
 impl HasAppointments for User {}
 

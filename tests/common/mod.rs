@@ -35,6 +35,7 @@ pub struct User {
     pub updated_at: Option<Timestamp>,
 }
 
+#[cfg(not(any(feature = "uuid-keys", feature = "ulid-keys")))]
 impl HasAppointments for User {
     fn appointment_display_name(&self) -> Option<String> {
         Some(self.name.clone())
@@ -52,17 +53,39 @@ pub struct Room {
     pub name: String,
 }
 
+#[cfg(not(any(feature = "uuid-keys", feature = "ulid-keys")))]
 impl HasAppointments for Room {}
+
+/// A participant keyed by UUID / ULID (the `uuid-keys` / `ulid-keys` builds).
+#[cfg(any(feature = "uuid-keys", feature = "ulid-keys"))]
+#[model(morph = "desk")]
+pub struct Desk {
+    pub id: appointments_for_rust_laravel::keys::ParticipantKey,
+    #[default]
+    pub name: String,
+}
+
+#[cfg(any(feature = "uuid-keys", feature = "ulid-keys"))]
+impl HasAppointments for Desk {
+    fn appointment_display_name(&self) -> Option<String> {
+        Some(self.name.clone())
+    }
+}
 
 pub fn on_sqlite() -> bool {
     std::env::var("DB_CONNECTION").map_or(true, |connection| connection == "sqlite")
 }
 
-/// The appointments provider with `User` and `Room` registered.
+/// The appointments provider with `User` and `Room` registered (`Desk` in the key builds).
 pub fn provider() -> AppointmentsServiceProvider {
-    AppointmentsServiceProvider::new()
+    // Integer-keyed hosts in the default build; the UUID / ULID builds book `Desk`s.
+    #[cfg(not(any(feature = "uuid-keys", feature = "ulid-keys")))]
+    let provider = AppointmentsServiceProvider::new()
         .participant::<User>()
-        .participant::<Room>()
+        .participant::<Room>();
+    #[cfg(any(feature = "uuid-keys", feature = "ulid-keys"))]
+    let provider = AppointmentsServiceProvider::new().participant::<Desk>();
+    provider
 }
 
 /// The database (in-memory SQLite unless the CI leg says otherwise), the `sync` queue, and `envs`.
@@ -77,6 +100,11 @@ pub fn environment(envs: &[(&str, &str)]) -> Vec<(String, String)> {
             std::env::var("DATABASE_URL").unwrap_or_else(|_| "sqlite::memory:".to_owned()),
         ),
         ("QUEUE_CONNECTION".to_owned(), "sync".to_owned()),
+        // The participant key type of this build (bigint, or uuid / ulid with the key features).
+        (
+            "APPOINTMENTS_KEY_TYPE".to_owned(),
+            appointments_for_rust_laravel::keys::KEY_TYPE.to_owned(),
+        ),
         ("REVIEWS_PHOTOS_ENABLED".to_owned(), "false".to_owned()),
     ];
     all.extend(envs.iter().map(|(key, value)| ((*key).to_owned(), (*value).to_owned())));

@@ -32,8 +32,9 @@ pub struct AppointmentsConfig {
     #[env("APPOINTMENTS_RUN_MIGRATIONS", default = true)]
     pub run_migrations: bool,
 
-    /// The key type of the participant columns (`APPOINTMENTS_KEY_TYPE`): only `bigint` is
-    /// supported.
+    /// The key type of the participant columns (`APPOINTMENTS_KEY_TYPE`, any case, blank is
+    /// `bigint`): it must name this build's type, `bigint` by default, `uuid` with the `uuid-keys`
+    /// feature, `ulid` with `ulid-keys`.
     #[env("APPOINTMENTS_KEY_TYPE", default = "bigint")]
     pub key_type: String,
 
@@ -113,7 +114,7 @@ impl AppointmentsConfig {
     ///
     /// # Errors
     ///
-    /// The first problem: a key type other than `bigint`, an unknown timezone, or a duration or
+    /// The first problem: a key type other than this build's, an unknown timezone, or a duration or
     /// cap out of range.
     pub fn validate(&self) -> Result<(), ConfigError> {
         let key_type = if blank(&self.key_type) {
@@ -121,7 +122,11 @@ impl AppointmentsConfig {
         } else {
             self.key_type.trim()
         };
-        ensure_one_of("appointments.key_type", key_type, &["bigint"])?;
+        ensure_one_of(
+            "appointments.key_type",
+            &key_type.to_ascii_lowercase(),
+            &[crate::support::keys::KEY_TYPE],
+        )?;
         self.configured_timezone()?;
         self.default_duration()?;
         self.max_occurrences()?;

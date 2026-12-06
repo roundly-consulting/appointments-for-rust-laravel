@@ -26,8 +26,9 @@ pub struct Participant {
     pub appointment_id: i64,
     /// The participating model's morph name.
     pub participant_type: String,
-    /// The participating model's key.
-    pub participant_id: i64,
+    /// The participating model's key: an integer by default, a UUID or ULID with the `uuid-keys` /
+    /// `ulid-keys` feature.
+    pub participant_id: crate::support::keys::ParticipantKey,
     /// Its role.
     pub role: Option<ParticipantRole>,
     /// Free-form data (a JSON object).
@@ -124,12 +125,30 @@ impl Participant {
 #[factory(Participant)]
 pub struct ParticipantFactory;
 
+/// A random participant key of this build's type.
+#[cfg(not(any(feature = "ulid-keys", feature = "uuid-keys")))]
+fn fake_key(fake: &mut Faker) -> crate::support::keys::ParticipantKey {
+    fake.number(1..=i64::from(i32::MAX))
+}
+
+/// A random participant key of this build's type.
+#[cfg(feature = "uuid-keys")]
+fn fake_key(fake: &mut Faker) -> crate::support::keys::ParticipantKey {
+    fake.uuid()
+}
+
+/// A random participant key of this build's type.
+#[cfg(feature = "ulid-keys")]
+fn fake_key(fake: &mut Faker) -> crate::support::keys::ParticipantKey {
+    fake.ulid()
+}
+
 impl ParticipantFactory {
     fn definition(fake: &mut Faker) -> impl IntoCreate<Participant> {
         create!(Participant {
             appointment_id: 0,
             participant_type: "user",
-            participant_id: fake.number(1..=i64::from(i32::MAX)),
+            participant_id: fake_key(fake),
         })
     }
 

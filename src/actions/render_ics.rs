@@ -1,4 +1,4 @@
-use contacts_for_rust_laravel::ContactBook;
+use contacts_for_rust_laravel::{ContactBook, ContactsError};
 use geolocation_for_rust_laravel::HasLocation;
 use laravel::time::Timestamp;
 
@@ -92,7 +92,12 @@ async fn event(appointment: &Appointment, host: &str) -> Result<Vec<String>> {
         let Presence::Present(name) = models.display(&participant).await? else {
             continue;
         };
-        let email = ContactBook::new(participant).primary("email").await?;
+        // A participant whose key the contacts table can't hold (a UUID participant beside an
+        // integer-keyed contacts build) carries no contacts, as PHP skips a model without them.
+        let email = match ContactBook::new(participant).primary("email").await {
+            Err(ContactsError::UnsupportedKey(_)) => None,
+            other => other?,
+        };
         if let Some(email) = email
             .and_then(|contact| contact.value)
             .filter(|email| !email.is_empty())

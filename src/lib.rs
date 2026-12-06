@@ -57,4 +57,16 @@ pub use provider::AppointmentsServiceProvider;
 pub use resolvers::{DatabaseVerifiedAttendanceResolver, NullVerifiedAttendanceResolver, VerifiedAttendanceResolver};
 pub use traits::HasAppointments;
 
+// Hosts pass host models (`ModelRef`), implement `VerifiedAttendanceResolver` (`async_trait`) and
+// read the enums' labels and options (`Helpers`) without adding the toolkit or the enums crate.
+pub use enums_for_rust_laravel::Helpers;
+pub use package_toolkit_for_rust_laravel::async_trait;
+pub use package_toolkit_for_rust_laravel::reference::{ModelRef, RefKey};
+
+/// Participant keys: the type of the `participant_id` column this build stores (`i64`; a UUID or
+/// ULID with the `uuid-keys` / `ulid-keys` feature) and its canonical reading.
+pub mod keys {
+    pub use crate::support::keys::{KEY_TYPE, ParticipantKey, parse};
+}
+
 mod manager;

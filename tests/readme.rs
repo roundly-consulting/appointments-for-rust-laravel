@@ -1,5 +1,7 @@
 //! The README's usage example, run as written.
 
+// Host models with integer keys: the `uuid-keys` / `ulid-keys` builds run tests/participant_keys.rs.
+#![cfg(not(any(feature = "uuid-keys", feature = "ulid-keys")))]
 #![allow(missing_docs)]
 
 mod common;

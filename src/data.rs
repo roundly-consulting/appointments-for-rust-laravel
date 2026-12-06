@@ -115,7 +115,7 @@ impl ParticipantData {
         self
     }
 
-    /// Whether both name the same model (type and key, `"05"` reading as 5).
+    /// Whether both name the same model (type and canonical key: `5` and `"5"` are one model).
     #[must_use]
     pub fn is_same_participant_as(&self, other: &Self) -> bool {
         let key = |data: &Self| crate::support::keys::key_of(&data.participant).ok();

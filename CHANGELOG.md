@@ -15,3 +15,16 @@ All notable changes to `appointments-for-rust-laravel` are documented in this fi
   bookings synced from the approvals twin (flat, quorum, staged and workflow presets), the
   `appointments:expire-approvals` command, verified-attendance reviews, contacts and geolocation
   venues, model factories and `AppointmentsFake`.
+- UUID and ULID participant keys (PHP `appointments.key_type`): the `uuid-keys` / `ulid-keys`
+  features store `participant_id` as a `uuid` / `char(26)` column; `APPOINTMENTS_KEY_TYPE` must
+  name the build's type.
+- `ModelRef`, `RefKey`, `async_trait` and the enums' `Helpers` are re-exported, so hosts add neither
+  the toolkit nor the enums crate.
+- CI runs the doctests, and the UUID/ULID builds on SQLite and PostgreSQL.
+
+### Changed
+
+- `appointments()` returns an error outside a running application, and so do the manager's database
+  calls, instead of answering with a manager that panics on its first query.
+- Participant keys are read only in their canonical form: `"05"`, `"+5"` and `" 5"` are refused
+  with `UnsupportedKey` (PHP compares the keys as strings).

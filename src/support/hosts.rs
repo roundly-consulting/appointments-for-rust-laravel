@@ -10,15 +10,16 @@ use package_toolkit_for_rust_laravel::database;
 use package_toolkit_for_rust_laravel::reference::ModelRef;
 
 use crate::error::{AppointmentsError, Result};
+use crate::support::keys::ParticipantKey;
 use crate::traits::HasAppointments;
 
 type Boxed<T> = Pin<Box<dyn Future<Output = laravel::Result<T>> + Send>>;
 
 /// Locks the row keyed `id` `FOR UPDATE`: whether it exists.
-type LockFn = fn(i64) -> Boxed<bool>;
+type LockFn = fn(ParticipantKey) -> Boxed<bool>;
 
 /// Reads the row keyed `id`: whether it is there, and its display name.
-type NameFn = fn(i64) -> Boxed<Presence>;
+type NameFn = fn(ParticipantKey) -> Boxed<Presence>;
 
 /// A participant's row as the ICS export and the reschedule check see it.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -84,7 +85,8 @@ impl ParticipantModels {
     /// # Errors
     ///
     /// [`AppointmentsError::UnregisteredParticipant`] when its model isn't registered (the lock
-    /// is what keeps two bookings of one person apart), `UnsupportedKey` for a non-integer key.
+    /// is what keeps two bookings of one person apart), `UnsupportedKey` for a key this build
+    /// can't store.
     pub(crate) async fn lock(&self, participant: &ModelRef) -> Result<()> {
         let id = crate::support::keys::key_of(participant)?;
         match self.entry(&participant.kind) {
@@ -109,7 +111,7 @@ impl ParticipantModels {
     }
 }
 
-fn lock<M: HasAppointments>(id: i64) -> Boxed<bool> {
+fn lock<M: HasAppointments>(id: ParticipantKey) -> Boxed<bool> {
     Box::pin(async move {
         let query = database::query::<M>()
             .filter(col(format!("{}.{}", M::META.table, M::META.key.name())).eq(id))
@@ -118,7 +120,7 @@ fn lock<M: HasAppointments>(id: i64) -> Boxed<bool> {
     })
 }
 
-fn name<M: HasAppointments>(id: i64) -> Boxed<Presence> {
+fn name<M: HasAppointments>(id: ParticipantKey) -> Boxed<Presence> {
     Box::pin(async move {
         let model = database::query::<M>()
             .filter(col(format!("{}.{}", M::META.table, M::META.key.name())).eq(id))
@@ -132,7 +134,7 @@ fn name<M: HasAppointments>(id: i64) -> Boxed<Presence> {
 
 /// The registry in the container; an empty one before the provider registered it.
 pub(crate) async fn registry() -> Arc<ParticipantModels> {
-    match laravel::resolve::<ParticipantModels>().await {
+    match package_toolkit_for_rust_laravel::app::resolve::<ParticipantModels>().await {
         Ok(models) => models.into(),
         Err(_) => Arc::new(ParticipantModels::default()),
     }

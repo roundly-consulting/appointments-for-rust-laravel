@@ -15,6 +15,8 @@ categories = ["web-programming", "database", "date-and-time"]
 include = ["src/**", "database/**", "build.rs", "Cargo.toml", "README.md", "LICENSE.md", "CHANGELOG.md"]
 
 [features]
+## Standalone builds, tests and docs.rs only: a database driver for `laravel-rust`. The host's own
+## driver feature completes the build.
 sqlite = [
     "laravel-rust/database-sqlite",
     "package-toolkit-for-rust-laravel/sqlite",
@@ -39,6 +41,10 @@ mysql = [
     "geolocation-for-rust-laravel/mysql",
     "reviews-for-rust-laravel/mysql",
 ]
+## Participant keys (`participant_id`) as UUIDs (`APPOINTMENTS_KEY_TYPE=uuid`) instead of integers.
+uuid-keys = []
+## Participant keys (`participant_id`) as ULIDs (`APPOINTMENTS_KEY_TYPE=ulid`) instead of integers.
+ulid-keys = []
 
 [package.metadata.docs.rs]
 features = ["sqlite"]

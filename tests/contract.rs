@@ -2,6 +2,9 @@
 //! and folds included), the scheduling rules (text moments, stored rows, the status matrix, every
 //! error message, an events + approval-sync scenario) and ICS documents.
 
+// Host models with integer keys: the `uuid-keys` / `ulid-keys` builds run tests/participant_keys.rs.
+#![cfg(not(any(feature = "uuid-keys", feature = "ulid-keys")))]
+
 mod common;
 
 use std::sync::atomic::{AtomicBool, Ordering};

@@ -1,6 +1,9 @@
 //! Booking: the builder, the stored row, time zones, durations, conflicts, recurrence, the scopes
 //! and soft deletes.
 
+// Host models with integer keys: the `uuid-keys` / `ulid-keys` builds run tests/participant_keys.rs.
+#![cfg(not(any(feature = "uuid-keys", feature = "ulid-keys")))]
+
 mod common;
 
 use appointments_for_rust_laravel::{
@@ -212,9 +215,11 @@ async fn data_validates_its_duration_and_carries_its_participants(_app: Applicat
     assert!(occurrence.recurrence.is_none());
     assert_eq!(occurrence.recurrence_group, Some(group));
     assert_eq!(occurrence.participants, data.participants);
-    let five = ParticipantData::new(ModelRef::new("user", "05"));
+    let five = ParticipantData::new(ModelRef::new("user", "5"));
     assert!(five.is_same_participant_as(&ParticipantData::new(ModelRef::new("user", 5))));
     assert!(!five.is_same_participant_as(&ParticipantData::new(ModelRef::new("room", 5))));
+    let padded = ParticipantData::new(ModelRef::new("user", "05"));
+    assert!(!padded.is_same_participant_as(&ParticipantData::new(ModelRef::new("user", 5))));
     let odd = ParticipantData::new(ModelRef::new("user", "abc"));
     assert!(odd.is_same_participant_as(&odd.clone()));
     assert!(
@@ -227,10 +232,10 @@ async fn data_validates_its_duration_and_carries_its_participants(_app: Applicat
 }
 
 #[laravel::test(app = create)]
-async fn string_keys_are_normalised_and_others_refused(_app: Application) -> laravel::Result<()> {
+async fn only_canonical_keys_name_a_participant(_app: Application) -> laravel::Result<()> {
     let ada = user("Ada").await?;
     let api = appointments().await?;
-    let spelled = ModelRef::new("user", format!("0{}", ada.id));
+    let spelled = ModelRef::new("user", ada.id.to_string());
     let appointment = api
         .schedule("Keys")
         .starting_at("2026-07-01 10:00")
@@ -245,6 +250,26 @@ async fn string_keys_are_normalised_and_others_refused(_app: Application) -> lar
             .has(spelled)
             .await?
     );
+    for other in [format!("0{}", ada.id), format!("+{}", ada.id), format!(" {}", ada.id)] {
+        let other = ModelRef::new("user", other);
+        assert!(
+            !api.for_appointment(appointment.clone())
+                .participants()
+                .has(other.clone())
+                .await?
+        );
+        let error = api
+            .schedule("Spelled")
+            .starting_at("2026-07-02 10:00")
+            .with_participant(other.clone())
+            .create()
+            .await
+            .expect_err("refused");
+        assert!(
+            matches!(error, AppointmentsError::UnsupportedKey(_)),
+            "{other:?}: {error}"
+        );
+    }
     let uuid = ModelRef::new("user", "0190a1b2-0000-7000-8000-000000000001");
     assert!(
         !api.for_appointment(appointment.clone())
