@@ -330,7 +330,10 @@ impl AppointmentsApi for AppointmentsFake {
     }
 
     async fn reschedule(&self, appointment: Appointment, input: Reschedule) -> Result<Appointment> {
-        let previous = appointment.starts_at;
+        // The real action moves the row as stored, so its start is the previous one.
+        let previous = stored(&appointment)
+            .await?
+            .map_or(appointment.starts_at, |row| row.starts_at);
         let appointment = AppointmentsManager.reschedule(appointment, input).await?;
         self.record(Recorded::Rescheduled {
             appointment: appointment.clone(),
@@ -340,7 +343,8 @@ impl AppointmentsApi for AppointmentsFake {
     }
 
     async fn transition(&self, appointment: Appointment, to: Status) -> Result<Appointment> {
-        let from = appointment.status;
+        // The real action decides on the stored status, not the caller's copy.
+        let from = stored(&appointment).await?.map_or(appointment.status, |row| row.status);
         let appointment = AppointmentsManager.transition(appointment, to).await?;
         // Asking for the status it already has is a no-op (no write, no event), so not a
         // transition.
@@ -399,4 +403,12 @@ impl AppointmentsApi for AppointmentsFake {
     async fn expire_approvals(&self) -> Result<u64> {
         AppointmentsManager.expire_approvals().await
     }
+}
+
+/// `appointment`'s row as stored now, if it is.
+async fn stored(appointment: &Appointment) -> Result<Option<Appointment>> {
+    Ok(Appointment::query()
+        .filter(Appointment::id.eq(appointment.id))
+        .first()
+        .await?)
 }

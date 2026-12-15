@@ -28,3 +28,9 @@ All notable changes to `appointments-for-rust-laravel` are documented in this fi
   calls, instead of answering with a manager that panics on its first query.
 - Participant keys are read only in their canonical form: `"05"`, `"+5"` and `" 5"` are refused
   with `UnsupportedKey` (PHP compares the keys as strings).
+
+### Fixed
+
+- A reschedule is decided on the appointment as stored, locked: a stale copy no longer leaves the
+  row unmoved (or with the copy's duration) and `AppointmentRescheduled` carries the stored previous
+  start. `AppointmentsFake` records reschedules and transitions from the stored row too.

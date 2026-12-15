@@ -30,20 +30,12 @@ impl RescheduleAppointment {
     /// `NonPositiveDuration`, `DurationTooLong` (a new duration over 525600 minutes), `SchedulingConflict`, `UnregisteredParticipant`, or a database
     /// error.
     pub async fn execute(&self, appointment: Appointment, input: Reschedule) -> Result<Appointment> {
-        let previous = appointment.starts_at;
         let starts_at = time::whole_second(input.starts_at);
         if let Some(minutes) = input.duration_minutes
             && minutes > crate::config::MAX_DURATION_MINUTES
         {
             return Err(AppointmentsError::DurationTooLong { minutes });
         }
-        let minutes = input
-            .duration_minutes
-            .unwrap_or_else(|| appointment.duration_in_minutes());
-        if minutes < 1 {
-            return Err(AppointmentsError::NonPositiveDuration { minutes });
-        }
-        let ends_at = time::plus_minutes(starts_at, minutes);
         let prevent = lock::preventing(input.prevent_conflicts);
         // The participants are read before the transaction and locked first thing in it, ahead of
         // any plain read: on MySQL's repeatable read the first plain read fixes the snapshot, so a
@@ -59,11 +51,20 @@ impl RescheduleAppointment {
         let mut attempt = 1;
         loop {
             let last = attempt == ATTEMPTS;
-            let current = appointment.clone();
             let outcome = lock::transaction(&candidates, async || {
-                let mut appointment = current;
+                // The move is decided on the row as stored, locked: a stale copy would take its
+                // previous start and kept duration from an old version, and `update!` would only
+                // write what differs from it.
+                let mut appointment = lock::lock_appointment(&appointment).await?;
+                let previous = appointment.starts_at;
+                let minutes = input
+                    .duration_minutes
+                    .unwrap_or_else(|| appointment.duration_in_minutes());
+                if minutes < 1 {
+                    return Err(AppointmentsError::NonPositiveDuration { minutes });
+                }
+                let ends_at = time::plus_minutes(starts_at, minutes);
                 if prevent {
-                    lock::lock_appointment(&appointment).await?;
                     lock::lock_participants(&candidates).await?;
                     let participants = participants_of(&appointment).await?;
                     let joined: Vec<ModelRef> = participants
