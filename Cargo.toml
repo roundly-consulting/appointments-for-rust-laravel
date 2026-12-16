@@ -51,12 +51,12 @@ features = ["sqlite"]
 
 [dependencies]
 laravel-rust = { version = "0.3", default-features = false, features = ["database"] }
-package-toolkit-for-rust-laravel = { version = "0.1", path = "../package-toolkit-for-rust-laravel", features = ["database"] }
-enums-for-rust-laravel = { version = "0.1", path = "../enums-for-rust-laravel" }
-approvals-for-rust-laravel = { version = "0.1", path = "../approvals-for-rust-laravel" }
-contacts-for-rust-laravel = { version = "0.1", path = "../contacts-for-rust-laravel" }
-geolocation-for-rust-laravel = { version = "0.1", path = "../geolocation-for-rust-laravel" }
-reviews-for-rust-laravel = { version = "0.1", path = "../reviews-for-rust-laravel" }
+package-toolkit-for-rust-laravel = { version = "0.1", features = ["database"] }
+enums-for-rust-laravel = { version = "0.1" }
+approvals-for-rust-laravel = { version = "0.1" }
+contacts-for-rust-laravel = { version = "0.1" }
+geolocation-for-rust-laravel = { version = "0.1" }
+reviews-for-rust-laravel = { version = "0.1" }
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["preserve_order"] }
 thiserror = "2"
@@ -64,11 +64,11 @@ tokio = { version = "1", features = ["rt"] }
 
 [dev-dependencies]
 laravel-rust = { version = "0.3", default-features = false, features = ["database-sqlite"] }
-testing-for-rust-laravel = { version = "0.1", path = "../testing-for-rust-laravel", features = ["schema"] }
-media-library-for-rust-laravel = { version = "0.1", path = "../media-library-for-rust-laravel" }
-addresses-for-rust-laravel = { version = "0.1", path = "../addresses-for-rust-laravel" }
-connections-for-rust-laravel = { version = "0.1", path = "../connections-for-rust-laravel" }
-http-client-rate-limits-for-rust-laravel = { version = "0.1", path = "../http-client-rate-limits-for-rust-laravel" }
+testing-for-rust-laravel = { version = "0.1", features = ["schema"] }
+media-library-for-rust-laravel = { version = "0.1" }
+addresses-for-rust-laravel = { version = "0.1" }
+connections-for-rust-laravel = { version = "0.1" }
+http-client-rate-limits-for-rust-laravel = { version = "0.1" }
 serde_json = { version = "1", features = ["preserve_order"] }
 tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
 
