@@ -159,11 +159,13 @@ pub enum AppointmentsError {
 
     /// A participant model that isn't registered with
     /// [`AppointmentsServiceProvider::participant`](crate::AppointmentsServiceProvider::participant):
-    /// with conflicts prevented, its row must be locked, and only a registered model can be.
+    /// with conflicts prevented, its row must be locked, and only a registered model can be. A
+    /// host setup error, so a 500: the framework reports it and its message never reaches the
+    /// client.
     #[error(
         "Participants of type [{morph}] are not registered: add AppointmentsServiceProvider::new().participant::<{morph}>() to lock their rows."
     )]
-    #[status(422)]
+    #[status(500)]
     UnregisteredParticipant {
         /// The morph name.
         morph: String,

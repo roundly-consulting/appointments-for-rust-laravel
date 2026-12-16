@@ -422,6 +422,8 @@ async fn the_config_switch_prevents_conflicts_everywhere(_app: Application) -> l
         error.to_string(),
         "Participants of type [ghost] are not registered: add AppointmentsServiceProvider::new().participant::<ghost>() to lock their rows."
     );
+    // Q40: a host setup error, so a 500 the framework reports, not a 422 the client sees.
+    assert_eq!(laravel::Error::from(error).status().as_u16(), 500);
     Ok(())
 }
 
