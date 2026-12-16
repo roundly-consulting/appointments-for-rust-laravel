@@ -670,3 +670,63 @@ async fn no_class_name_reaches_an_event_or_the_ics(_app: Application) -> laravel
     assert!(!ics.contains("::"), "{ics}");
     Ok(())
 }
+
+// Q15: the PHP twin's `0004` moves MySQL instants to `DATETIME`; the steps stay aligned.
+#[laravel::test(app = create)]
+async fn the_migration_steps_match_the_php_twin(_app: Application) -> laravel::Result<()> {
+    let ran: Vec<String> = laravel::db::table("migrations")
+        .order_by(laravel::db::col("id").asc())
+        .pluck("migration")
+        .await?;
+    let ours: Vec<&String> = ran.iter().filter(|name| name.contains("appointment")).collect();
+    assert_eq!(ours.len(), 4, "{ours:?}");
+    assert!(
+        ours.last()
+            .is_some_and(|name| name.ends_with("store_appointment_instants_as_datetime")),
+        "{ours:?}"
+    );
+    Ok(())
+}
+
+// Q15: every instant column is a MySQL `DATETIME`, as the PHP twin's `instants.mysql.json` says
+// (the type without its precision: PHP's `type_name`).
+#[laravel::test(app = create)]
+async fn the_mysql_instants_match_the_php_twin(_app: Application) -> laravel::Result<()> {
+    if std::env::var("DB_CONNECTION").as_deref() != Ok("mysql") {
+        return Ok(());
+    }
+    let connection = laravel::db::default_connection()?;
+    let mut instants = Map::new();
+    for table in ["appointments", "appointment_participants"] {
+        let mut columns = Vec::new();
+        for column in connection.schema().columns(table).await? {
+            let base = column.type_name.to_lowercase();
+            let base = base.split('(').next().unwrap_or_default().to_owned();
+            if ["date", "datetime", "time", "timestamp", "year"].contains(&base.as_str()) {
+                columns.push(json!({"name": column.name, "type": base, "nullable": column.nullable}));
+            }
+        }
+        instants.insert(table.to_owned(), Value::Array(columns));
+    }
+    assert_eq!(
+        Value::Object(instants),
+        testing_for_rust_laravel::goldens::json(DIR, "contract/instants.mysql.json")
+    );
+    Ok(())
+}
+
+// Q15: a booking past 2038-01-19 (a MySQL `TIMESTAMP`'s end) is stored and read back.
+#[laravel::test(app = create)]
+async fn a_booking_past_2038_is_stored(_app: Application) -> laravel::Result<()> {
+    let booked = appointments()
+        .await?
+        .schedule("Far future")
+        .starting_at("2040-03-01 09:00")
+        .lasting(60)
+        .create()
+        .await?;
+    let fresh = Appointment::find(booked.id).await?.expect("stored");
+    assert_eq!(fresh.starts_at, utc("2040-03-01 09:00"));
+    assert_eq!(fresh.ends_at, Some(utc("2040-03-01 10:00")));
+    Ok(())
+}

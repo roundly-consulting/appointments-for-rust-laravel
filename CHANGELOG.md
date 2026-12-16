@@ -24,6 +24,11 @@ All notable changes to `appointments-for-rust-laravel` are documented in this fi
 
 ### Changed
 
+- `UnregisteredParticipant` answers 500, not 422: it is a host setup error, so the framework reports
+  it and its message (Rust code) never reaches the client.
+- The empty migration `0004_store_appointment_instants_as_datetime` mirrors the PHP twin's (MySQL
+  `TIMESTAMP` → `DATETIME`; this crate's columns are `datetime` there already), so both twins list
+  the same steps. `instants.mysql.json` pins the instant column types on the MySQL leg.
 - `appointments()` returns an error outside a running application, and so do the manager's database
   calls, instead of answering with a manager that panics on its first query.
 - Participant keys are read only in their canonical form: `"05"`, `"+5"` and `" 5"` are refused
