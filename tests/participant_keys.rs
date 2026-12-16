@@ -23,7 +23,7 @@ fn new_key() -> ParticipantKey {
 
 #[cfg(feature = "ulid-keys")]
 fn new_key() -> ParticipantKey {
-    laravel::str::ulid()
+    ParticipantKey::generate()
 }
 
 async fn desk(name: &str) -> laravel::Result<(Desk, ModelRef)> {
@@ -147,5 +147,35 @@ async fn only_the_canonical_spelling_names_a_participant(_app: Application) -> l
         );
     }
     assert!(keys::parse(&ModelRef::new("desk", 5)).is_none(), "an integer key");
+    Ok(())
+}
+
+#[cfg(feature = "ulid-keys")]
+#[laravel::test(app = create)]
+async fn ulid_participants_are_stored_lower_case_and_read_in_either_case(_app: Application) -> laravel::Result<()> {
+    let (_, a) = desk("Desk A").await?;
+    let api = appointments().await?;
+    let booked = api
+        .schedule("Lower")
+        .starting_at("2026-07-01 10:00")
+        .with_participant(a.clone())
+        .create()
+        .await?;
+    // PHP's `HasUlids` spelling, so rows either twin wrote match on PostgreSQL and SQLite.
+    let lower = a.id.to_string().to_ascii_lowercase();
+    let stored: Vec<String> = laravel::db::table("appointment_participants")
+        .select(["participant_id"])
+        .pluck("participant_id")
+        .await?;
+    assert_eq!(stored, vec![lower.clone()]);
+    let desks: Vec<String> = laravel::db::table("desks").select(["id"]).pluck("id").await?;
+    assert_eq!(desks, vec![lower.clone()]);
+    for spelling in [lower.clone(), lower.to_ascii_uppercase()] {
+        let named = ModelRef::new("desk", spelling.as_str());
+        assert!(
+            api.for_appointment(booked.clone()).participants().has(named).await?,
+            "{spelling}"
+        );
+    }
     Ok(())
 }

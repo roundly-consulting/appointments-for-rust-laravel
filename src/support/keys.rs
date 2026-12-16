@@ -12,9 +12,11 @@ compile_error!("enable one of the `ulid-keys` and `uuid-keys` features, not both
 /// A participant's key as the `participant_id` column stores it: an integer by default.
 #[cfg(not(any(feature = "ulid-keys", feature = "uuid-keys")))]
 pub type ParticipantKey = i64;
-/// A participant's key as the `participant_id` column stores it (the `ulid-keys` feature).
+/// A participant's key as the `participant_id` column stores it (the `ulid-keys` feature): the
+/// toolkit's [`LowerUlid`](package_toolkit_for_rust_laravel::ulid::LowerUlid), bound and stored
+/// lower case as PHP's `HasUlids` writes it.
 #[cfg(feature = "ulid-keys")]
-pub type ParticipantKey = laravel::str::Ulid;
+pub type ParticipantKey = package_toolkit_for_rust_laravel::ulid::LowerUlid;
 /// A participant's key as the `participant_id` column stores it (the `uuid-keys` feature).
 #[cfg(feature = "uuid-keys")]
 pub type ParticipantKey = laravel::str::Uuid;
@@ -61,11 +63,9 @@ fn parse_key(key: &RefKey) -> Option<ParticipantKey> {
 #[cfg(feature = "ulid-keys")]
 fn parse_key(key: &RefKey) -> Option<ParticipantKey> {
     match key {
-        RefKey::String(id) if *id == id.to_ascii_uppercase() || *id == id.to_ascii_lowercase() => id
-            .parse::<ParticipantKey>()
-            .ok()
-            .filter(|ulid| ulid.to_string().eq_ignore_ascii_case(id)),
-        _ => None,
+        // `LowerUlid` reads either case and refuses mixed case.
+        RefKey::String(id) => id.parse::<ParticipantKey>().ok(),
+        RefKey::Int(_) => None,
     }
 }
 
