@@ -6,7 +6,10 @@ const DIR: &str = env!("CARGO_MANIFEST_DIR");
 fn runtime_dependencies_follow_the_policy() {
     // Named exceptions inherited from the twins it builds on: `rsa` (D9, key generation only) comes in
     // through contacts' crypto, `image` (D10) and its `simd-adler32` through reviews' media library.
-    testing_for_rust_laravel::deps::assert_runtime_deps_allowed(DIR, &["async-trait", "rsa", "image", "simd-adler32"]);
+    testing_for_rust_laravel::deps::assert_runtime_deps_allowed(
+        DIR,
+        &["sha3", "async-trait", "rsa", "p384", "p521", "image", "simd-adler32"],
+    );
 }
 
 #[test]
