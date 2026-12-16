@@ -38,6 +38,10 @@ All notable changes to `appointments-for-rust-laravel` are documented in this fi
   stored lower case, as PHP's `HasUlids` writes them, so rows the PHP twin wrote match on PostgreSQL
   and SQLite. A ULID-keyed host model's key field is a `LowerUlid` now. A ULID reads in lower or upper
   case (mixed case is still `UnsupportedKey`).
+- `HasAppointments` requires the toolkit's `SoftDeletable` (re-exported): every participant model adds
+  `impl SoftDeletable for User {}`, or `const DELETED_AT` for a soft-deleted one. A trashed participant
+  is gone, as PHP's `morphTo` finds nothing for it: the ICS export leaves it out and a reschedule no
+  longer checks its other bookings. The booking lock still takes its row (PHP locks without scopes).
 
 ### Fixed
 

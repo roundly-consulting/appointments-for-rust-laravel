@@ -1,5 +1,5 @@
 //! The host fixtures: `users` (named participants with contacts) and `rooms` (a second
-//! participant type); in the `uuid-keys` / `ulid-keys` builds, `desks` keyed by UUID / ULID.
+//! participant type, soft-deleted); in the `uuid-keys` / `ulid-keys` builds, `desks` keyed by UUID / ULID.
 
 use laravel::db::Transaction;
 
@@ -15,6 +15,7 @@ pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
         .create("rooms", |table| {
             table.id();
             table.string("name").default("");
+            table.timestamp("deleted_at").nullable();
         })
         .await?;
     #[cfg(any(feature = "uuid-keys", feature = "ulid-keys"))]

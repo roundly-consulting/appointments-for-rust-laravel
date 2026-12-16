@@ -120,9 +120,11 @@ fn lock<M: HasAppointments>(id: ParticipantKey) -> Boxed<bool> {
     })
 }
 
+/// A trashed row is gone, as PHP's `morphTo` applies the model's `SoftDeletes` scope; the lock
+/// above stays unscoped (PHP's `newQueryWithoutScopes()`).
 fn name<M: HasAppointments>(id: ParticipantKey) -> Boxed<Presence> {
     Box::pin(async move {
-        let model = database::query::<M>()
+        let model = database::query_without_trashed::<M>()
             .filter(col(format!("{}.{}", M::META.table, M::META.key.name())).eq(id))
             .first()
             .await?;

@@ -7,7 +7,7 @@
 mod common;
 
 use appointments_for_rust_laravel::{
-    AppointmentsServiceProvider, HasAppointments, ParticipantData, RecurrenceRule, Status, appointments,
+    AppointmentsServiceProvider, HasAppointments, ParticipantData, RecurrenceRule, SoftDeletable, Status, appointments,
 };
 use approvals_for_rust_laravel::ApprovalsServiceProvider;
 use contacts_for_rust_laravel::ContactsServiceProvider;
@@ -24,6 +24,7 @@ pub struct User {
     pub name: String,
 }
 
+impl SoftDeletable for User {}
 impl HasAppointments for User {}
 
 fn create() -> Application {

@@ -2,6 +2,7 @@
 
 use laravel::db::Builder;
 use laravel::model::Model;
+use package_toolkit_for_rust_laravel::database::SoftDeletable;
 use package_toolkit_for_rust_laravel::reference::ModelRef;
 
 use crate::models::{Appointment, Participant};
@@ -13,7 +14,15 @@ use crate::support::keys::ParticipantKey;
 /// is the build's [`ParticipantKey`](crate::keys::ParticipantKey): `i64`, or a UUID / ULID with
 /// the `uuid-keys` / `ulid-keys` feature.
 ///
+/// [`SoftDeletable`] says whether the model is soft-deleted (PHP `SoftDeletes`): a trashed
+/// participant is gone, as PHP's `morphTo` finds nothing for it. The ICS export leaves it out and a
+/// reschedule no longer checks its other bookings; the booking lock still takes its row.
+///
 /// ```ignore
+/// impl SoftDeletable for User {
+///     const DELETED_AT: Option<&'static str> = Some("deleted_at");
+/// }
+///
 /// impl HasAppointments for User {
 ///     fn appointment_display_name(&self) -> Option<String> {
 ///         Some(self.name.clone())
@@ -22,7 +31,7 @@ use crate::support::keys::ParticipantKey;
 ///
 /// let upcoming = user.appointments().filter(Appointment::upcoming()).get().await?;
 /// ```
-pub trait HasAppointments: Model<Key = ParticipantKey> + Send + Sync + 'static {
+pub trait HasAppointments: Model<Key = ParticipantKey> + SoftDeletable + Send + Sync + 'static {
     /// The `CN` its ICS `ATTENDEE` line carries (the PHP twin reads the model's `name`); `None`
     /// or empty leaves it out.
     fn appointment_display_name(&self) -> Option<String> {

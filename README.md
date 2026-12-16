@@ -37,8 +37,8 @@ cargo add reviews-for-rust-laravel
 cargo add media-library-for-rust-laravel
 ```
 
-Your code registers the companion crates' providers; `ModelRef`, `async_trait` and the enums'
-`Helpers` are re-exported (`appointments_for_rust_laravel::ModelRef`). Participants with UUID or
+Your code registers the companion crates' providers; `ModelRef`, `SoftDeletable`, `async_trait` and
+the enums' `Helpers` are re-exported (`appointments_for_rust_laravel::ModelRef`). Participants with UUID or
 ULID keys: enable the crate's `uuid-keys` or `ulid-keys` feature in your `Cargo.toml`.
 The crate's `sqlite`, `postgres` and `mysql` features are for standalone builds, tests and docs.rs
 only: the host's own `laravel-rust` driver feature (`database-sqlite`, `database-postgres` or
@@ -50,8 +50,9 @@ Mark the models that take part, register the providers, then book:
 
 ```rust
 use appointments_for_rust_laravel::{AppointmentsServiceProvider, HasAppointments, RecurrenceRule, appointments};
-use appointments_for_rust_laravel::ModelRef;
+use appointments_for_rust_laravel::{ModelRef, SoftDeletable};
 
+impl SoftDeletable for User {} // or `const DELETED_AT` for a soft-deleted model
 impl HasAppointments for User {}
 
 Application::configure().with_providers(|providers| {

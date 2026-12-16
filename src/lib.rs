@@ -61,6 +61,9 @@ pub use traits::HasAppointments;
 // read the enums' labels and options (`Helpers`) without adding the toolkit or the enums crate.
 pub use enums_for_rust_laravel::Helpers;
 pub use package_toolkit_for_rust_laravel::async_trait;
+/// The host-model soft-delete hook every [`HasAppointments`] participant implements
+/// (`impl SoftDeletable for User {}`).
+pub use package_toolkit_for_rust_laravel::database::SoftDeletable;
 pub use package_toolkit_for_rust_laravel::reference::{ModelRef, RefKey};
 
 /// Participant keys: the type of the `participant_id` column this build stores (`i64`; a UUID or

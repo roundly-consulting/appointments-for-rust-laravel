@@ -233,6 +233,34 @@ async fn a_reschedule_checks_participants_that_joined_later(_app: Application) -
 }
 
 #[laravel::test(app = create)]
+async fn a_trashed_participant_no_longer_blocks_a_reschedule(_app: Application) -> laravel::Result<()> {
+    let api = appointments().await?;
+    let mut hall = room("Hall").await?;
+    api.schedule("Busy")
+        .starting_at("2026-07-05 10:00")
+        .with_participant(r(&hall))
+        .create()
+        .await?;
+    let moving = api
+        .schedule("Moving")
+        .starting_at("2026-07-05 12:00")
+        .with_participant(r(&hall))
+        .create()
+        .await?;
+    // PHP's `morphTo` hides a soft-deleted participant, so its other bookings no longer clash.
+    laravel::model::update!(hall {
+        deleted_at: Some(laravel::time::Timestamp::now())
+    })
+    .await?;
+    let moved = api
+        .for_appointment(moving)
+        .reschedule_with(Reschedule::to(utc("2026-07-05 10:15")).prevent_conflicts())
+        .await?;
+    assert_eq!(moved.starts_at, utc("2026-07-05 10:15"));
+    Ok(())
+}
+
+#[laravel::test(app = create)]
 async fn the_fake_records_every_write_and_still_performs(app: Application) -> laravel::Result<()> {
     let fake = faked(&app);
     fake.assert_nothing_scheduled();

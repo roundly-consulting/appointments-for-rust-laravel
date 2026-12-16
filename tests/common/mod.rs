@@ -54,6 +54,12 @@ pub struct Room {
     pub id: i64,
     #[default]
     pub name: String,
+    pub deleted_at: Option<Timestamp>,
+}
+
+/// Rooms are soft-deleted (PHP `SoftDeletes`): a trashed one is gone for the package.
+impl SoftDeletable for Room {
+    const DELETED_AT: Option<&'static str> = Some("deleted_at");
 }
 
 #[cfg(not(any(feature = "uuid-keys", feature = "ulid-keys")))]
@@ -67,6 +73,9 @@ pub struct Desk {
     #[default]
     pub name: String,
 }
+
+#[cfg(any(feature = "uuid-keys", feature = "ulid-keys"))]
+impl SoftDeletable for Desk {}
 
 #[cfg(any(feature = "uuid-keys", feature = "ulid-keys"))]
 impl HasAppointments for Desk {
