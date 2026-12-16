@@ -1,9 +1,9 @@
 //! The host fixtures: `users` (named participants with contacts) and `rooms` (a second
 //! participant type); in the `uuid-keys` / `ulid-keys` builds, `desks` keyed by UUID / ULID.
 
-use laravel::db::AnyTransaction;
+use laravel::db::Transaction;
 
-pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
+pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
     tx.schema()
         .create("users", |table| {
             table.id();

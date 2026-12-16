@@ -18,6 +18,7 @@ use laravel::model::{create, model};
 use laravel::testing::prelude::*;
 use laravel::time::Timestamp;
 use media_library_for_rust_laravel::MediaLibraryServiceProvider;
+use package_toolkit_for_rust_laravel::database::SoftDeletable;
 use package_toolkit_for_rust_laravel::reference::ModelRef;
 use reviews_for_rust_laravel::{Review, ReviewsServiceProvider};
 use serde_json::Value;
@@ -45,6 +46,8 @@ impl HasAppointments for User {
 impl HasContacts for User {}
 
 impl GivesApprovals for User {}
+
+impl SoftDeletable for User {}
 
 #[model(morph = "room")]
 pub struct Room {

@@ -4,9 +4,9 @@
 //! index keeps one row per model per appointment; a removed participant is restored, not
 //! inserted twice.
 
-use laravel::db::AnyTransaction;
+use laravel::db::Transaction;
 
-pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
+pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
     tx.schema()
         .create("appointment_participants", |table| {
             table.id();

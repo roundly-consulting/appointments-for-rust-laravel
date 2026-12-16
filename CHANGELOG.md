@@ -33,6 +33,7 @@ All notable changes to `appointments-for-rust-laravel` are documented in this fi
   calls, instead of answering with a manager that panics on its first query.
 - Participant keys are read only in their canonical form: `"05"`, `"+5"` and `" 5"` are refused
   with `UnsupportedKey` (PHP compares the keys as strings).
+- Builds on Laravel Rust 0.3 (`laravel-rust = "0.3"`); migrations take 0.3's `Transaction`.
 
 ### Fixed
 

@@ -1,9 +1,9 @@
 //! The appointments (the PHP twin's `0001_create_appointments_table`): `starts_at` / `ends_at`
 //! hold UTC, `timezone` the zone the booking was made in.
 
-use laravel::db::AnyTransaction;
+use laravel::db::Transaction;
 
-pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
+pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
     tx.schema()
         .create("appointments", |table| {
             table.id();

@@ -11,7 +11,7 @@
 use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex, PoisonError};
 
-use laravel::db::{self, AnyConnection};
+use laravel::db::{self, Connection};
 use laravel::model::Model;
 use package_toolkit_for_rust_laravel::reference::ModelRef;
 
@@ -26,7 +26,7 @@ pub(crate) fn preventing(requested: bool) -> bool {
     requested || AppointmentsConfig::current().prevent_conflicts
 }
 
-fn connection(name: Option<&str>) -> Result<AnyConnection> {
+fn connection(name: Option<&str>) -> Result<Connection> {
     Ok(match name {
         Some(name) => db::connection(name)?,
         None => db::default_connection()?,
@@ -49,11 +49,11 @@ pub(crate) async fn transaction<T>(participants: &[ModelRef], work: impl AsyncFn
             others.insert(other.name().to_owned(), other);
         }
     }
-    let others: Vec<AnyConnection> = others.into_values().collect();
+    let others: Vec<Connection> = others.into_values().collect();
     nest(&others, &main, work).await
 }
 
-async fn nest<T>(others: &[AnyConnection], main: &AnyConnection, work: impl AsyncFnOnce() -> Result<T>) -> Result<T> {
+async fn nest<T>(others: &[Connection], main: &Connection, work: impl AsyncFnOnce() -> Result<T>) -> Result<T> {
     match others.split_last() {
         None => committed(main, work).await,
         Some((outer, rest)) => outer
@@ -68,7 +68,7 @@ async fn nest<T>(others: &[AnyConnection], main: &AnyConnection, work: impl Asyn
 /// reported and the committed value returned, so a caller never retries a booking that is
 /// stored (a second appointment, or a confusing `SchedulingConflict`). The PHP twin runs that
 /// work inside the transaction, so it never fails a stored write either.
-async fn committed<T>(main: &AnyConnection, work: impl AsyncFnOnce() -> Result<T>) -> Result<T> {
+async fn committed<T>(main: &Connection, work: impl AsyncFnOnce() -> Result<T>) -> Result<T> {
     let slot: Arc<Mutex<Option<T>>> = Arc::new(Mutex::new(None));
     let kept = Arc::clone(&slot);
     let result = main
