@@ -23,7 +23,7 @@ fn new_key() -> ParticipantKey {
 
 #[cfg(feature = "ulid-keys")]
 fn new_key() -> ParticipantKey {
-    ParticipantKey::generate()
+    laravel::str::ulid()
 }
 
 async fn desk(name: &str) -> laravel::Result<(Desk, ModelRef)> {
@@ -114,9 +114,10 @@ async fn only_the_canonical_spelling_names_a_participant(_app: Application) -> l
     } else {
         let lower = ModelRef::new("desk", canonical.to_ascii_lowercase());
         assert_eq!(keys::parse(&lower), keys::parse(&a), "a ULID reads in either case");
+        // Upper-case the first letter (a ULID starts with a digit, so the first character won't do).
         let mut mixed = canonical.to_ascii_lowercase();
-        mixed.replace_range(0..1, &canonical[0..1].to_ascii_uppercase());
-        if mixed != canonical.to_ascii_lowercase() {
+        if let Some(at) = mixed.find(|c: char| c.is_ascii_lowercase()) {
+            mixed.replace_range(at..=at, &mixed[at..=at].to_ascii_uppercase());
             others.push(mixed);
         }
     }

@@ -140,7 +140,7 @@ fn fake_key(fake: &mut Faker) -> crate::support::keys::ParticipantKey {
 /// A random participant key of this build's type.
 #[cfg(feature = "ulid-keys")]
 fn fake_key(fake: &mut Faker) -> crate::support::keys::ParticipantKey {
-    fake.ulid().into()
+    fake.ulid()
 }
 
 impl ParticipantFactory {

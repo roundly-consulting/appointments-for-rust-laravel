@@ -13,10 +13,10 @@ compile_error!("enable one of the `ulid-keys` and `uuid-keys` features, not both
 #[cfg(not(any(feature = "ulid-keys", feature = "uuid-keys")))]
 pub type ParticipantKey = i64;
 /// A participant's key as the `participant_id` column stores it (the `ulid-keys` feature): the
-/// toolkit's [`LowerUlid`](package_toolkit_for_rust_laravel::ulid::LowerUlid), bound and stored
-/// lower case as PHP's `HasUlids` writes it.
+/// framework's [`Ulid`](laravel::str::Ulid), bound and stored lower case as PHP's `HasUlids`
+/// writes it.
 #[cfg(feature = "ulid-keys")]
-pub type ParticipantKey = package_toolkit_for_rust_laravel::ulid::LowerUlid;
+pub type ParticipantKey = laravel::str::Ulid;
 /// A participant's key as the `participant_id` column stores it (the `uuid-keys` feature).
 #[cfg(feature = "uuid-keys")]
 pub type ParticipantKey = laravel::str::Uuid;
@@ -63,8 +63,8 @@ fn parse_key(key: &RefKey) -> Option<ParticipantKey> {
 #[cfg(feature = "ulid-keys")]
 fn parse_key(key: &RefKey) -> Option<ParticipantKey> {
     match key {
-        // `LowerUlid` reads either case and refuses mixed case.
-        RefKey::String(id) => id.parse::<ParticipantKey>().ok(),
+        // All lower or all upper case: `Ulid`'s own `FromStr` reads mixed case too.
+        RefKey::String(id) => package_toolkit_for_rust_laravel::ulid::parse_one_case(id),
         RefKey::Int(_) => None,
     }
 }
